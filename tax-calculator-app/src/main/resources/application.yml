@@ -1,0 +1,42 @@
+spring:
+  application:
+    name: tax-calculator
+  kafka:
+    bootstrap-servers: ${SPRING_KAFKA_BOOTSTRAP_SERVERS}
+    consumer:
+      group-id: tax-calculation-group
+      auto-offset-reset: earliest
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5433/tax_calculator}
+    username: ${SPRING_DATASOURCE_USERNAME:pgusername}
+    password: ${SPRING_DATASOURCE_PASSWORD:pgpassword}
+    driver-class-name: org.postgresql.Driver
+  liquibase:
+    enabled: true
+    change-log: classpath:db/changelog/db.changelog.yml
+
+logging:
+  level:
+    root: ${LOG_LEVEL:INFO}
+    com.exercise3: INFO
+    com.exercise3.taxcalculator: INFO
+    org.springframework: INFO
+    org.springframework.kafka: WARN
+    org.apache.kafka: WARN
+    org.hibernate.SQL: DEBUG
+    org.hibernate.type.descriptor.sql.BasicBinder: TRACE
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level [%logger{36}] - %msg%n"
+    file: "%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level [%logger{36}] - %msg%n"
+  file:
+    name: logs/tax-calculator-app.log
+
+app:
+  kafka:
+    retry:
+      max-attempts: ${APP_KAFKA_RETRY_MAX_ATTEMPTS:3}
+      initial-interval-ms: ${APP_KAFKA_RETRY_INITIAL_INTERVAL_MS:1000}
+      multiplier: ${APP_KAFKA_RETRY_MULTIPLIER:2.0}
+      max-elapsed-ms: ${APP_KAFKA_RETRY_MAX_ELAPSED_MS:30000}
+
+

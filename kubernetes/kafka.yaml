@@ -1,0 +1,79 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: kafka-broker-config
+  namespace: tax-app
+data:
+  KAFKA_BROKER_ID: "1"
+  KAFKA_ZOOKEEPER_CONNECT: "zookeeper:2181"
+  KAFKA_LISTENERS: "PLAINTEXT://0.0.0.0:9092"
+  KAFKA_ADVERTISED_LISTENERS: "PLAINTEXT://kafka-broker:9092"
+  KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: "1"
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: kafka-broker
+  namespace: tax-app
+spec:
+  serviceName: kafka-broker
+  replicas: 1
+  selector:
+    matchLabels:
+      app: kafka-broker
+  template:
+    metadata:
+      labels:
+        app: kafka-broker
+    spec:
+      containers:
+        - name: kafka-broker
+          image: confluentinc/cp-kafka:7.5.2
+          ports:
+          - containerPort: 9092
+          env:
+          - name: KAFKA_BROKER_ID
+            valueFrom:
+              configMapKeyRef:
+                name: kafka-broker-config
+                key: KAFKA_BROKER_ID
+          - name: KAFKA_ZOOKEEPER_CONNECT
+            valueFrom:
+              configMapKeyRef:
+                name: kafka-broker-config
+                key: KAFKA_ZOOKEEPER_CONNECT
+          - name: KAFKA_LISTENERS
+            valueFrom:
+              configMapKeyRef:
+                name: kafka-broker-config
+                key: KAFKA_LISTENERS
+          - name: KAFKA_ADVERTISED_LISTENERS
+            valueFrom:
+              configMapKeyRef:
+                name: kafka-broker-config
+                key: KAFKA_ADVERTISED_LISTENERS
+          - name: KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR
+            valueFrom:
+              configMapKeyRef:
+                name: kafka-broker-config
+                key: KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR
+          resources:
+            requests:
+              memory: "512Mi"
+              cpu: "500m"
+            limits:
+              memory: "1Gi"
+              cpu: "1000m"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: kafka-broker
+  namespace: tax-app
+spec:
+  selector:
+    app: kafka-broker
+  ports:
+  - port: 9092
+    targetPort: 9092
+  type: ClusterIP

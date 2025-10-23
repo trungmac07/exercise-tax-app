@@ -1,0 +1,26 @@
+
+
+kubectl apply -f namespace.yaml
+
+kubectl apply -f postgres-person.yaml
+kubectl apply -f postgres-batch.yaml
+kubectl apply -f postgres-tax-calculator.yaml
+
+
+kubectl wait --for=condition=ready pod -l app=postgres-person -n tax-app --timeout=300s
+kubectl wait --for=condition=ready pod -l app=postgres-batch -n tax-app --timeout=300s
+kubectl wait --for=condition=ready pod -l app=postgres-tax-calculator -n tax-app --timeout=300s
+
+kubectl apply -f zookeeper.yaml
+kubectl apply -f kafka.yaml
+
+kubectl wait --for=condition=ready pod -l app=zookeeper -n tax-app --timeout=300s
+kubectl wait --for=condition=ready pod -l app=kafka -n tax-app --timeout=300s
+
+kubectl apply -f demo-app.yaml
+kubectl apply -f tax-calculator.yaml
+kubectl apply -f kafka-batch-app.yaml
+kubectl apply -f batch-caller-app.yaml
+
+
+

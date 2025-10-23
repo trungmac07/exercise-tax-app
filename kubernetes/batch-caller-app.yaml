@@ -1,0 +1,70 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: batch-caller-app-config
+  namespace: tax-app
+data:
+  CONSUMER_SERVICE_URL: "http://kafka-batch-app:8083/api/v1/consume"
+  CONSUMER_SERVICE_MAX: "10"
+  CONSUMER_SCHEDULE_CRON: "0 */5 * * * *"
+  LOG_LEVEL: "INFO"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: batch-caller-app
+  namespace: tax-app
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: batch-caller-app
+  template:
+    metadata:
+      labels:
+        app: batch-caller-app
+    spec:
+      containers:
+      - name: batch-caller-app
+        image: trungmac07/batch-caller-app:latest
+        env:
+        - name: CONSUMER_SERVICE_URL
+          valueFrom:
+            configMapKeyRef:
+              name: batch-caller-app-config
+              key: CONSUMER_SERVICE_URL
+        - name: CONSUMER_SERVICE_MAX
+          valueFrom:
+            configMapKeyRef:
+              name: batch-caller-app-config
+              key: CONSUMER_SERVICE_MAX
+        - name: CONSUMER_SCHEDULE_CRON
+          valueFrom:
+            configMapKeyRef:
+              name: batch-caller-app-config
+              key: CONSUMER_SCHEDULE_CRON
+        - name: LOG_LEVEL
+          valueFrom:
+            configMapKeyRef:
+              name: batch-caller-app-config
+              key: LOG_LEVEL
+        resources:
+          requests:
+            memory: "256Mi"
+            cpu: "250m"
+          limits:
+            memory: "512Mi"
+            cpu: "500m"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: batch-caller-app
+  namespace: tax-app
+spec:
+  selector:
+    app: batch-caller-app
+  ports:
+    - port: 8080
+      targetPort: 8080
+  type: ClusterIP

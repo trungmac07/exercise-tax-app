@@ -1,0 +1,26 @@
+spring:
+  application:
+    name: batch-caller-app
+
+consumer:
+  service:
+    url: ${CONSUMER_SERVICE_URL:http://kafka-batch-app:8083/api/v1/events}
+    max: ${CONSUMER_SERVICE_MAX:10}
+  schedule:
+    cron: ${CONSUMER_SCHEDULE_CRON:0 */5 * * * *}
+
+logging:
+  level:
+    root: ${LOG_LEVEL:INFO}
+    com.exercise3: INFO
+    com.exercise3.batchcaller: INFO
+    org.springframework: INFO
+    org.springframework.web: INFO
+    org.springframework.scheduling: INFO
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level [%logger{36}] - %msg%n"
+    file: "%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level [%logger{36}] - %msg%n"
+  file:
+    name: logs/batch-caller-app.log
+    max-size: 10MB
+    max-history: 30

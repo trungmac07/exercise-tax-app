@@ -1,0 +1,145 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: kafka-batch-app-config
+  namespace: tax-app
+data:
+  SPRING_KAFKA_BOOTSTRAP_SERVERS: "kafka-broker:9092"
+  SERVER_PORT: "8083"
+  SPRING_DATASOURCE_URL: "jdbc:postgresql://postgres-batch:5432/batch_app"
+  SPRING_DATASOURCE_USERNAME: "pgusername"
+  SPRING_DATASOURCE_PASSWORD: "pgpassword"
+  APP_KAFKA_TOPIC_NAME: "batch-events"
+  APP_KAFKA_REPLICA: "1"
+  APP_KAFKA_TOPIC_PARTITIONS: "3"
+  APP_KAFKA_CONSUME_MAXPERREQUEST: "10"
+  APP_KAFKA_RETRY_MAX_ATTEMPTS: "3"
+  APP_KAFKA_RETRY_INITIAL_INTERVAL_MS: "1000"
+  APP_KAFKA_RETRY_MULTIPLIER: "2.0"
+  APP_KAFKA_RETRY_MAX_ELAPSED_MS: "30000"
+  LOG_LEVEL: "INFO"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: kafka-batch-app
+  namespace: tax-app
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: kafka-batch-app
+  template:
+    metadata:
+      labels:
+        app: kafka-batch-app
+    spec:
+      containers:
+      - name: kafka-batch-app
+        image: trungmac07/kafka-batch-app:latest
+        ports:
+        - containerPort: 8083
+        env:
+        - name: SPRING_KAFKA_BOOTSTRAP_SERVERS
+          valueFrom:
+            configMapKeyRef:
+              name: kafka-batch-app-config
+              key: SPRING_KAFKA_BOOTSTRAP_SERVERS
+        - name: SERVER_PORT
+          valueFrom:
+            configMapKeyRef:
+              name: kafka-batch-app-config
+              key: SERVER_PORT
+        - name: SPRING_DATASOURCE_URL
+          valueFrom:
+            configMapKeyRef:
+              name: kafka-batch-app-config
+              key: SPRING_DATASOURCE_URL
+        - name: SPRING_DATASOURCE_USERNAME
+          valueFrom:
+            configMapKeyRef:
+              name: kafka-batch-app-config
+              key: SPRING_DATASOURCE_USERNAME
+        - name: SPRING_DATASOURCE_PASSWORD
+          valueFrom:
+            configMapKeyRef:
+              name: kafka-batch-app-config
+              key: SPRING_DATASOURCE_PASSWORD
+        - name: APP_KAFKA_TOPIC_NAME
+          valueFrom:
+            configMapKeyRef:
+              name: kafka-batch-app-config
+              key: APP_KAFKA_TOPIC_NAME
+        - name: APP_KAFKA_REPLICA
+          valueFrom:
+            configMapKeyRef:
+              name: kafka-batch-app-config
+              key: APP_KAFKA_REPLICA
+        - name: APP_KAFKA_TOPIC_PARTITIONS
+          valueFrom:
+            configMapKeyRef:
+              name: kafka-batch-app-config
+              key: APP_KAFKA_TOPIC_PARTITIONS
+        - name: APP_KAFKA_CONSUME_MAXPERREQUEST
+          valueFrom:
+            configMapKeyRef:
+              name: kafka-batch-app-config
+              key: APP_KAFKA_CONSUME_MAXPERREQUEST
+        - name: APP_KAFKA_RETRY_MAX_ATTEMPTS
+          valueFrom:
+            configMapKeyRef:
+              name: kafka-batch-app-config
+              key: APP_KAFKA_RETRY_MAX_ATTEMPTS
+        - name: APP_KAFKA_RETRY_INITIAL_INTERVAL_MS
+          valueFrom:
+            configMapKeyRef:
+              name: kafka-batch-app-config
+              key: APP_KAFKA_RETRY_INITIAL_INTERVAL_MS
+        - name: APP_KAFKA_RETRY_MULTIPLIER
+          valueFrom:
+            configMapKeyRef:
+              name: kafka-batch-app-config
+              key: APP_KAFKA_RETRY_MULTIPLIER
+        - name: APP_KAFKA_RETRY_MAX_ELAPSED_MS
+          valueFrom:
+            configMapKeyRef:
+              name: kafka-batch-app-config
+              key: APP_KAFKA_RETRY_MAX_ELAPSED_MS
+        - name: LOG_LEVEL
+          valueFrom:
+            configMapKeyRef:
+              name: kafka-batch-app-config
+              key: LOG_LEVEL
+        resources:
+          requests:
+            memory: "512Mi"
+            cpu: "500m"
+          limits:
+            memory: "1Gi"
+            cpu: "1000m"
+        livenessProbe:
+          httpGet:
+            path: /actuator/health
+            port: 8083
+          initialDelaySeconds: 60
+          periodSeconds: 30
+        readinessProbe:
+          httpGet:
+            path: /actuator/health
+            port: 8083
+          initialDelaySeconds: 30
+          periodSeconds: 10
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: kafka-batch-app
+  namespace: tax-app
+spec:
+  selector:
+    app: kafka-batch-app
+  ports:
+  - port: 8083
+    targetPort: 8083
+    nodePort: 30083
+  type: NodePort

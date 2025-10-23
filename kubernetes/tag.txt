@@ -1,0 +1,13 @@
+docker tag exercise3/demo-app:latest trungmac07/demo-app:latest
+docker tag exercise3/tax-calculator-app:latest trungmac07/tax-calculator-app:latest
+docker tag exercise3/kafka-batch-app:latest trungmac07/kafka-batch-app:latest
+docker tag exercise3/batch-caller-app:latest trungmac07/batch-caller-app:latest
+
+docker push trungmac07/demo-app:latest
+docker push trungmac07/tax-calculator-app:latest
+docker push trungmac07/kafka-batch-app:latest
+docker push trungmac07/batch-caller-app:latest
+
+
+
+
