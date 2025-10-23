@@ -1,0 +1,140 @@
+services:
+  db-person:
+    image: postgres:15
+    container_name: db_person
+    restart: always
+    environment:
+      POSTGRES_DB: tax_users
+      POSTGRES_USER: pgusername
+      POSTGRES_PASSWORD: pgpassword
+    ports:
+      - "5432:5432"
+    volumes:
+      - pg-person-data:/var/lib/postgresql/person-data
+
+  db-tax-calculator:
+    image: postgres:15
+    container_name: db_tax_calculator
+    restart: always
+    environment:
+      POSTGRES_DB: tax_calculator
+      POSTGRES_USER: pgusername
+      POSTGRES_PASSWORD: pgpassword
+    ports:
+      - "5433:5432"
+    volumes:
+      - pg-tax-calculator-data:/var/lib/postgresql/tax-calculator-data
+
+  db-batch-app:
+    image: postgres:15
+    container_name: db_batch_app
+    restart: always
+    environment:
+      POSTGRES_DB: batch_app
+      POSTGRES_USER: pgusername
+      POSTGRES_PASSWORD: pgpassword
+    ports:
+      - "5434:5432"
+    volumes:
+      - pg-batch-app-data:/var/lib/postgresql/batch-app-data
+
+
+  zookeeper:
+    image: confluentinc/cp-zookeeper:7.5.2
+    environment:
+      ZOOKEEPER_CLIENT_PORT: 2181
+      ZOOKEEPER_TICK_TIME: 2000
+    ports:
+      - "2181:2181"
+
+  kafka:
+    image: confluentinc/cp-kafka:7.5.2
+    depends_on:
+      - zookeeper
+    ports:
+      - "9092:9092"
+    environment:
+      KAFKA_BROKER_ID: 1
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+      KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:9092
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+
+  app:
+    image: exercise3/demo-app:latest
+    container_name: demo_app
+    depends_on:
+      - db-person
+      - kafka
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db-person:5432/tax_users
+      SPRING_DATASOURCE_USERNAME: pgusername
+      SPRING_DATASOURCE_PASSWORD: pgpassword
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      APP_KAFKA_RETRY_MAX_ATTEMPTS: 3
+      APP_KAFKA_RETRY_INITIAL_INTERVAL_MS: 1000
+      APP_KAFKA_RETRY_MULTIPLIER: 2.0
+      APP_KAFKA_RETRY_MAX_ELAPSED_MS: 30000
+    ports:
+      - "8080:8080"
+    restart: always
+
+  tax-calculator:
+    image: exercise3/tax-calculator-app:latest
+    container_name: tax_calculator_app
+    depends_on:
+      - kafka
+      - db-tax-calculator
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db-tax-calculator:5432/tax_calculator
+      SPRING_DATASOURCE_USERNAME: pgusername
+      SPRING_DATASOURCE_PASSWORD: pgpassword
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      APP_KAFKA_RETRY_MAX_ATTEMPTS: 3
+      APP_KAFKA_RETRY_INITIAL_INTERVAL_MS: 1000
+      APP_KAFKA_RETRY_MULTIPLIER: 2.0
+      APP_KAFKA_RETRY_MAX_ELAPSED_MS: 30000
+    ports:
+      - "8081:8080"
+    restart: always
+
+  kafka-batch-app:
+    image: exercise3/kafka-batch-app:latest
+    container_name: kafka-batch-app
+    depends_on:
+      - db-batch-app
+      - kafka
+    environment:
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      SERVER_PORT: 8083
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db-batch-app:5432/batch_app
+      SPRING_DATASOURCE_USERNAME: pgusername
+      SPRING_DATASOURCE_PASSWORD: pgpassword
+      APP_KAFKA_TOPIC_NAME: batch-events
+      APP_KAFKA_REPLICA: 1
+      APP_KAFKA_TOPIC_PARTITIONS: 3
+      APP_KAFKA_CONSUME_MAXPERREQUEST: 10
+      APP_KAFKA_RETRY_MAX_ATTEMPTS: 3
+      APP_KAFKA_RETRY_INITIAL_INTERVAL_MS: 1000
+      APP_KAFKA_RETRY_MULTIPLIER: 2.0
+      APP_KAFKA_RETRY_MAX_ELAPSED_MS: 30000
+      LOG_LEVEL: INFO
+    ports:
+      - "8083:8083"
+    restart: always
+
+  batch-caller-app:
+    image: exercise3/batch-caller-app:latest
+    container_name: batch_caller_app
+    depends_on:
+      - kafka-batch-app
+    environment:
+      CONSUMER_SERVICE_URL: http://kafka-batch-app:8083/api/v1/events
+      CONSUMER_SERVICE_MAX: 10
+      CONSUMER_SCHEDULE_CRON: "0 */5 * * * *"
+    restart: always
+
+volumes:
+  pg-person-data:
+  pg-batch-app-data:
+  pg-tax-calculator-data:
